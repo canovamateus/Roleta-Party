@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROLETA DA PARTY - MMORPG Edition</title>
+    <style>
+        /* CSS resets and base styles */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #0b0b0e; 
+            color: #fff; 
+            min-height: 100vh; 
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Theme Colors */
+        :root {
+            --bg-dark: #0b0b0e;
+            --card-bg: #16171d;
+            --accent-purple: #8b5cf6;
+            --accent-blue: #3b82f6;
+            --accent-red: #ef4444;
+            --text-main: #ffffff;
+            --text-dim: #9ca3af;
+        }
+
+        /* Layout */
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1rem; width: 100%; flex: 1; }
+        header { text-align: center; margin-bottom: 3rem; }
+        h1 { 
+            font-size: 3.5rem; 
+            font-weight: 900; 
+            font-style: italic; 
+            letter-spacing: -2px; 
+            margin-bottom: 0.5rem; 
+            background: linear-gradient(to right, #a78bfa, #60a5fa); 
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+            text-transform: uppercase; 
+        }
+        p.subtitle { color: var(--text-dim); text-transform: uppercase; letter-spacing: 4px; font-size: 0.8rem; }
+
+        .dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 3rem; }
+        @media (max-width: 900px) { .dashboard { grid-template-columns: 1fr; } }
+
+        /* Card Styles */
+        .card { 
+            background-color: var(--card-bg); 
+            border-radius: 20px; 
+            padding: 2rem; 
+            border: 1px solid rgba(255,255,255,0.05); 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+        }
+        .card-header { width: 100%; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 1rem; margin-bottom: 2rem; text-align: left; }
+        .card-title { font-size: 1.2rem; font-weight: 800; color: var(--accent-blue); text-transform: uppercase; letter-spacing: 2px; }
+
+        /* Roulette Visuals */
+        .roulette-wrapper { position: relative; width: 280px; height: 280px; margin-bottom: 1rem; }
+        @media (min-width: 640px) { .roulette-wrapper { width: 350px; height: 350px; } }
+        canvas { border-radius: 50%; box-shadow: 0 0 50px rgba(0,0,0,0.8); border: 8px solid #222; width: 100%; height: 100%; }
+        .arrow { 
+            position: absolute; 
+            top: -10px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            width: 0; 
+            height: 0; 
+            border-left: 15px solid transparent; 
+            border-right: 15px solid transparent; 
+            border-top: 30px solid #fff; 
+            z-index: 10; 
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.5)); 
+        }
+
+        /* Buttons */
+        .btn { cursor: pointer; padding: 12px 24px; border: none; border-radius: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; font-size: 0.9rem; font-family: inherit; }
+        .btn-primary { background-color: #fff; color: #000; width: 100%; margin-top: 1rem; }
+        .btn-primary:active { transform: scale(0.98); }
+        .btn-secondary { background: rgba(255,255,255,0.05); color: #fff; border: 1px solid rgba(255,255,255,0.1); }
+        .btn-secondary:hover { background: rgba(255,255,255,0.1); }
+        .btn-danger { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); }
+        .btn-danger:hover { background: rgba(239, 68, 68, 0.2); }
+        .btn-add { background: var(--accent-purple); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 0.75rem; }
+        .btn-ghost { background: transparent; color: var(--text-dim); font-size: 0.7rem; margin-top: 1rem; text-decoration: underline; }
+
+        /* Inputs and Lists */
+        .input-group { width: 100%; display: flex; gap: 0.5rem; margin-top: 1.5rem; }
+        input { 
+            flex: 1; 
+            background: #000; 
+            border: 2px solid #222; 
+            border-radius: 8px; 
+            padding: 10px 14px; 
+            color: #fff; 
+            font-weight: 600; 
+            outline: none; 
+            font-family: inherit; 
+            transition: border-color 0.2s;
+            font-size: 0.9rem;
+        }
+        input:focus { border-color: var(--accent-purple); }
+        
+        .list-container { width: 100%; max-height: 200px; overflow-y: auto; margin-top: 1rem; padding-right: 5px; }
+        .list-item { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            background: rgba(255,255,255,0.02); 
+            padding: 8px 12px; 
+            border-radius: 8px; 
+            margin-bottom: 5px; 
+            border: 1px solid rgba(255,255,255,0.05); 
+            font-size: 0.85rem; 
+        }
+        .list-item:hover { background: rgba(255,255,255,0.05); }
+        .list-item-name { flex: 1; margin-right: 10px; border: none; background: transparent; color: #fff; font-weight: bold; width: 0; padding: 4px; border-radius: 4px; }
+        .list-item-name:focus { background: rgba(255,255,255,0.1); outline: none; }
+        .list-item-btn { cursor: pointer; color: #444; transition: 0.2s; background: none; border: none; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; }
+        .list-item-btn:hover { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+
+        /* Custom Scrollbar */
+        .list-container::-webkit-scrollbar { width: 4px; }
+        .list-container::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+
+        /* Results Display */
+        .result-box { margin-top: 1rem; font-style: italic; font-weight: 900; text-align: center; min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; width: 100%; color: var(--accent-purple); text-transform: uppercase; font-size: 1.2rem; border: 1px dashed rgba(255,255,255,0.05); }
+
+        /* Combined Section */
+        .combined-section { 
+            background: linear-gradient(180deg, rgba(23, 25, 33, 0.5) 0%, rgba(11, 11, 14, 1) 100%); 
+            padding: 3rem 1rem; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            border-radius: 30px; 
+            margin-top: 2rem; 
+            box-shadow: inset 0 2px 20px rgba(0,0,0,0.5); 
+            border: 1px solid rgba(255,255,255,0.02);
+            width: 100%;
+        }
+        .btn-mega { 
+            font-size: 1.5rem; 
+            padding: 16px 40px; 
+            border-radius: 16px; 
+            background: #fff; 
+            color: #000; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3); 
+            margin-bottom: 2rem; 
+            width: auto; 
+            white-space: nowrap;
+        }
+        @media (min-width: 640px) { .btn-mega { font-size: 1.8rem; padding: 20px 60px; } }
+        .btn-mega:active { transform: scale(0.95); }
+
+        .mega-result { 
+            font-size: 1.5rem; 
+            font-weight: 900; 
+            text-align: center; 
+            text-transform: uppercase; 
+            margin-bottom: 3.5rem; 
+            min-height: 80px; 
+            display: flex; 
+            flex-wrap: wrap;
+            align-items: center; 
+            justify-content: center; 
+            line-height: 1.2;
+        }
+        @media (min-width: 640px) { .mega-result { font-size: 2.5rem; } }
+        .mega-result .nick { color: var(--accent-purple); filter: drop-shadow(0 0 15px rgba(167, 139, 250, 0.3)); }
+        .mega-result .role { color: var(--accent-blue); filter: drop-shadow(0 0 15px rgba(96, 165, 250, 0.3)); }
+        .mega-result .separator { font-weight: 400; color: #444; margin: 0 15px; font-size: 0.8rem; letter-spacing: 2px; }
+
+        /* History */
+        .history-card { width: 100%; max-width: 900px; background: var(--card-bg); padding: 1.5rem; border-radius: 24px; box-shadow: 0 -10px 40px rgba(0,0,0,0.5); position: relative; border: 1px solid rgba(255,255,255,0.05); }
+        .history-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding: 0 0.5rem; }
+        .history-list { display: flex; flex-direction: column; gap: 8px; }
+        .history-item { 
+            background: rgba(0,0,0,0.25); 
+            padding: 12px 16px; 
+            border-radius: 12px; 
+            border-left: 4px solid var(--accent-purple); 
+            display: grid; 
+            grid-template-columns: 35px 1fr 1fr 120px; 
+            align-items: center; 
+            font-size: 0.85rem; 
+        }
+        @media (max-width: 640px) {
+            .history-item { grid-template-columns: 25px 1fr 1fr; gap: 4px; font-size: 0.75rem; padding: 10px; }
+            .history-item .date { grid-column: span 3; text-align: left !important; margin-top: 4px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 4px; }
+        }
+        .history-item .num { font-weight: 900; color: #333; }
+        .history-item .player { font-weight: 800; color: #efefef; }
+        .history-item .class { color: var(--accent-blue); font-weight: 800; }
+        .history-item .date { color: #444; text-align: right; font-size: 0.65rem; font-family: monospace; }
+        .empty-history { color: #333; text-align: center; padding: 2rem; font-style: italic; text-transform: uppercase; letter-spacing: 2px; font-size: 0.8rem; }
+
+        footer { text-align: center; padding: 2rem; color: #222; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 3px; font-weight: 900; }
+        
+        /* Animations */
+        .spinning { pointer-events: none; opacity: 0.7; }
+        .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>ROLETA DA PARTY</h1>
+        <p class="subtitle">Monte sua party e deixe o destino escolher</p>
+    </header>
+
+    <div class="dashboard">
+        <!-- Classes Roulette Card -->
+        <div class="card" id="classes-card">
+            <div class="card-header">
+                <h2 class="card-title">Roleta de Classes</h2>
+            </div>
+            
+            <div class="roulette-wrapper">
+                <div class="arrow"></div>
+                <canvas id="wheel-classes" width="600" height="600"></canvas>
+            </div>
+
+            <button class="btn btn-primary" id="btn-spin-classes">Girar Classe</button>
+            <div id="result-classes" class="result-box"></div>
+
+            <div class="input-group">
+                <input type="text" id="input-class" placeholder="Digite uma classe ou função">
+                <button class="btn btn-add" id="btn-add-class">ADD</button>
+            </div>
+
+            <div class="list-container" id="list-classes"></div>
+            <button class="btn btn-ghost" id="btn-reset-classes">Restaurar Classes Padrão</button>
+        </div>
+
+        <!-- Players Roulette Card -->
+        <div class="card" id="players-card">
+            <div class="card-header">
+                <h2 class="card-title">Roleta de Players</h2>
+            </div>
+
+            <div class="roulette-wrapper">
+                <div class="arrow"></div>
+                <canvas id="wheel-players" width="600" height="600"></canvas>
+            </div>
+
+            <button class="btn btn-primary" id="btn-spin-players">Girar Player</button>
+            <div id="result-players" class="result-box"></div>
+
+            <div class="input-group">
+                <input type="text" id="input-player" placeholder="Digite o nick do player">
+                <button class="btn btn-add" id="btn-add-player">ADD</button>
+            </div>
+
+            <div class="list-container" id="list-players"></div>
+        </div>
+    </div>
+
+    <!-- Combined Action -->
+    <div class="combined-section">
+        <button class="btn btn-mega" id="btn-full-spin">SORTEAR PARTY COMPLETA</button>
+        <div id="mega-result" class="mega-result"></div>
+
+        <!-- History Card -->
+        <div class="history-card">
+            <div class="history-title">
+                <h2 class="card-title" style="color: #444;">Histórico da Party</h2>
+                <button class="btn btn-danger" id="btn-clear-history">Limpar</button>
+            </div>
+            <div class="history-list" id="history-list">
+                <!-- History items will be injected here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer>&copy; 2026 ROLETA DA PARTY • MMORPG ENGINE v3.0</footer>
+
+<script>
+    // Constants
+    const DEFAULT_CLASSES = [
+      "HEALER",
+      "TANK",
+      "DPS MELEE",
+      "DPS RANGED",
+      "SUP",
+      "ROLE TROL - PT ESCOLHE O QUE ELE VAI USAR"
+    ];
+    const COLORS = ['#10b981', '#3b82f6', '#ef4444', '#f59e0b', '#ec4899', '#a855f7', '#14b8a6', '#6366f1', '#06b6d4', '#84cc16'];
+
+    // State Management
+    let state = {
+        classes: JSON.parse(localStorage.getItem('partyRouletteClasses')) || [...DEFAULT_CLASSES],
+        players: JSON.parse(localStorage.getItem('partyRoulettePlayers')) || [],
+        history: JSON.parse(localStorage.getItem('partyRouletteHistory')) || []
+    };
+
+    function saveState() {
+        localStorage.setItem('partyRouletteClasses', JSON.stringify(state.classes));
+        localStorage.setItem('partyRoulettePlayers', JSON.stringify(state.players));
+        localStorage.setItem('partyRouletteHistory', JSON.stringify(state.history));
+    }
+
+    // Wheel Renderer Class
+    class RouletteWheel {
+        constructor(canvasId, items) {
+            this.canvas = document.getElementById(canvasId);
+            this.ctx = this.canvas.getContext('2d');
+            this.items = items;
+            this.rotation = 0;
+            this.isSpinning = false;
+            this.draw();
+            
+            // Handle DPI
+            this.setupDPI();
+            window.addEventListener('resize', () => this.setupDPI());
+        }
+
+        setupDPI() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = this.canvas.getBoundingClientRect();
+            this.canvas.width = rect.width * dpr;
+            this.canvas.height = rect.height * dpr;
+            this.ctx.scale(dpr, dpr);
+            this.draw();
+        }
+
+        updateItems(items) {
+            this.items = items;
+            this.draw();
+        }
+
+        draw() {
+            const { ctx, canvas, items, rotation } = this;
+            const rect = canvas.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            if (w === 0 || h === 0) return;
+
+            const cx = w / 2;
+            const cy = h / 2;
+            const radius = Math.min(w, h) / 2 - 10;
+
+            ctx.clearRect(0, 0, w, h);
+
+            if (items.length === 0) {
+                ctx.fillStyle = '#0a0a0d';
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#222';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                ctx.fillStyle = '#222';
+                ctx.font = 'bold 20px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('VAZIO', cx, cy + 8);
+                return;
+            }
+
+            const sliceAngle = (Math.PI * 2) / items.length;
+
+            items.forEach((item, i) => {
+                const startAngle = rotation + i * sliceAngle;
+                const endAngle = startAngle + sliceAngle;
+
+                ctx.fillStyle = COLORS[i % COLORS.length];
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fill();
+
+                // Draw Text
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(startAngle + sliceAngle / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.shadowBlur = 4;
+                ctx.shadowColor = "rgba(0,0,0,0.6)";
+                
+                let text = item.toUpperCase();
+                if(text.length > 12) text = text.substring(0, 10) + "..";
+                ctx.fillText(text, radius - 20, 6);
+                ctx.restore();
+
+                // Line separator
+                ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + radius * Math.cos(startAngle), cy + radius * Math.sin(startAngle));
+                ctx.stroke();
+            });
+
+            // Center Pin
+            ctx.fillStyle = '#16171d';
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = "rgba(0,0,0,0.8)";
+            ctx.beginPath();
+            ctx.arc(cx, cy, 25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            
+            ctx.fillStyle = 'rgba(255,255,255,0.1)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        spin(onComplete) {
+            if (this.isSpinning || this.items.length === 0) return;
+            this.isSpinning = true;
+
+            const extraSpins = 7 + Math.random() * 5;
+            const targetRotation = this.rotation + extraSpins * Math.PI * 2 + Math.random() * Math.PI * 2;
+            const startTime = performance.now();
+            const duration = 4000;
+
+            const animate = (now) => {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 4);
+                this.rotation = targetRotation * easeOut;
+                this.draw();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    this.isSpinning = false;
+                    const sliceAngle = (Math.PI * 2) / this.items.length;
+                    const arrowAngle = -Math.PI / 2;
+                    let winningAngle = (arrowAngle - this.rotation) % (Math.PI * 2);
+                    if (winningAngle < 0) winningAngle += Math.PI * 2;
+                    const winningIndex = Math.floor(winningAngle / sliceAngle);
+                    const result = this.items[winningIndex];
+                    if (onComplete) onComplete(result);
+                }
+            };
+            requestAnimationFrame(animate);
+        }
+    }
+
+    const classesWheel = new RouletteWheel('wheel-classes', state.classes);
+    const playersWheel = new RouletteWheel('wheel-players', state.players);
+
+    function renderList(type) {
+        const container = document.getElementById(`list-${type}`);
+        container.innerHTML = '';
+        state[type].forEach((item, i) => {
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.innerHTML = `
+                <input class="list-item-name" type="text" value="${item}" 
+                    onchange="editItem('${type}', ${i}, this.value)">
+                <button class="list-item-btn" onclick="removeItem('${type}', ${i})">&times;</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function renderHistory() {
+        const container = document.getElementById('history-list');
+        container.innerHTML = '';
+        if (state.history.length === 0) {
+            container.innerHTML = '<div class="empty-history">Nenhum sorteio realizado ainda.</div>';
+            return;
+        }
+        
+        // The list is already ordered (newest first because we use unshift)
+        state.history.forEach((entry) => {
+            const div = document.createElement('div');
+            div.className = 'history-item';
+            div.innerHTML = `
+                <span class="num">${entry.id}</span>
+                <span class="player truncate">${entry.player}</span>
+                <span class="class truncate">${entry.classe}</span>
+                <span class="date">${entry.date}</span>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    window.removeItem = (type, index) => {
+        state[type].splice(index, 1);
+        saveState();
+        renderList(type);
+        if (type === 'classes') classesWheel.updateItems(state.classes);
+        else playersWheel.updateItems(state.players);
+    };
+
+    window.editItem = (type, index, value) => {
+        const cleanVal = value.trim();
+        if (!cleanVal) return;
+        state[type][index] = cleanVal;
+        saveState();
+        if (type === 'classes') classesWheel.updateItems(state.classes);
+        else playersWheel.updateItems(state.players);
+    };
+
+    function addItem(type) {
+        const inputId = type === 'classes' ? 'input-class' : 'input-player';
+        const input = document.getElementById(inputId);
+        const val = input.value.trim();
+        if (!val) return;
+        state[type].push(val);
+        input.value = '';
+        saveState();
+        renderList(type);
+        if (type === 'classes') classesWheel.updateItems(state.classes);
+        else playersWheel.updateItems(state.players);
+    }
+
+    document.getElementById('btn-add-class').onclick = () => addItem('classes');
+    document.getElementById('btn-add-player').onclick = () => addItem('players');
+    document.getElementById('btn-spin-classes').onclick = () => {
+        if (state.classes.length === 0) return alert("Falta classe!");
+        classesWheel.spin((res) => document.getElementById('result-classes').innerText = `Classe sorteada: ${res}`);
+    };
+    document.getElementById('btn-spin-players').onclick = () => {
+        if (state.players.length === 0) return alert("Falta player!");
+        playersWheel.spin((res) => document.getElementById('result-players').innerText = `Player sorteado: ${res}`);
+    };
+    document.getElementById('btn-reset-classes').onclick = function restoreDefaultClasses() {
+        if (!confirm("Tem certeza que deseja restaurar as classes padrão?")) return;
+        state.classes = [...DEFAULT_CLASSES];
+        saveState();
+        renderList('classes');
+        classesWheel.updateItems(state.classes);
+        document.getElementById('result-classes').innerText = "Classes padrão restauradas!";
+    };
+    document.getElementById('btn-full-spin').onclick = () => {
+        if (state.players.length === 0 || state.classes.length === 0) return alert("Adicione players e classes primeiro!");
+        const btn = document.getElementById('btn-full-spin');
+        btn.disabled = true;
+        document.getElementById('mega-result').innerHTML = '<span class="animate-pulse">SORTEANDO PARTY...</span>';
+        let pRes, cRes, count = 0;
+        const done = () => {
+            count++;
+            if (count === 2) {
+                btn.disabled = false;
+                document.getElementById('mega-result').innerHTML = `<span class="nick">${pRes}</span><span class="separator">vai jogar de</span><span class="role">${cRes}</span>`;
+                
+                // Save to history (unshift puts it at the top)
+                const now = new Date();
+                const ts = now.toLocaleString("pt-BR");
+                
+                state.history.unshift({ 
+                    id: state.history.length + 1, 
+                    player: pRes, 
+                    classe: cRes, 
+                    date: ts 
+                });
+                
+                saveState();
+                renderHistory();
+            }
+        };
+        classesWheel.spin((res) => { cRes = res; done(); });
+        playersWheel.spin((res) => { pRes = res; done(); });
+    };
+    document.getElementById('btn-clear-history').onclick = () => {
+        if (state.history.length === 0) return;
+        if (confirm("Tem certeza que deseja limpar todo o histórico?")) { 
+            state.history = []; 
+            saveState(); 
+            renderHistory(); 
+        }
+    };
+
+    renderList('classes');
+    renderList('players');
+    renderHistory();
+</script>
+</body>
+</html>

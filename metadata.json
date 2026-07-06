@@ -1,0 +1,6 @@
+{
+  "name": "Roleta da Party",
+  "description": "Uma roleta gamer inspirada em MMORPG para sortear funções na party (Healer, Tank, DPS, etc.).",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
